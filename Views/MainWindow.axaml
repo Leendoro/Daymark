@@ -60,11 +60,13 @@
         HorizontalAlignment="Center"
         Spacing="10">
 
-        <Button
-            Content="Sign In" />
+    <Button
+        Content="Sign In"
+        Command="{Binding LoginCommand}" />
 
-        <Button
-            Content="Create Account" />
+    <Button
+        Content="Create Account"
+        Command="{Binding RegisterCommand}" />
 
     </StackPanel>
 

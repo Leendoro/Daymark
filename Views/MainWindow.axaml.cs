@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Daymark.ViewModels;
+
 
 namespace Daymark.Views;
 
@@ -51,7 +53,19 @@ public partial class MainWindow : Window
         Console.WriteLine(
             $"Selected image: {selectedFile.Name}");
 
-        // Next, we'll pass the selected image
-        // to our journal editor.
+        // Get the selected image's local file path.
+string? imagePath = selectedFile.TryGetLocalPath();
+
+if (string.IsNullOrEmpty(imagePath))
+{
+    Console.WriteLine("Could not access the selected image.");
+    return;
+}
+
+// Send the selected image to the journal editor.
+if (DataContext is MainViewModel viewModel)
+{
+    viewModel.AddImageFromPath(imagePath);
+}
     }
 }

@@ -1,5 +1,6 @@
 
 using System;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,6 +21,9 @@ public partial class MainViewModel : ViewModelBase
     private readonly JournalStorageService _storageService = new();
     private readonly ImageStorageService _imageStorageService = new();
 
+    private readonly SupabaseService _supabaseService;
+    private readonly AuthService _authService;
+    
     private readonly List<JournalEntry> _entries;
 
     public ObservableCollection<JournalEntry> JournalEntries { get; } = new();
@@ -30,15 +34,25 @@ public partial class MainViewModel : ViewModelBase
     // Working copies of blocks, separate from saved journal entries.
     private readonly List<JournalBlock> _workingBlocks = new();
 
-    public MainViewModel()
-    {
-        _entries = _storageService.LoadEntries();
+public MainViewModel()
+{
+    // Initialize Supabase.
+    _supabaseService = new SupabaseService(
+        SupabaseConfig.ProjectUrl,
+        SupabaseConfig.PublishableKey
+    );
 
-        foreach (JournalEntry entry in _entries)
-        {
-            JournalEntries.Add(entry);
-        }
+    // Share the Supabase authentication service.
+    _authService = _supabaseService.Auth;
+
+    // Preserve existing local journal loading.
+    _entries = _storageService.LoadEntries();
+
+    foreach (JournalEntry entry in _entries)
+    {
+        JournalEntries.Add(entry);
     }
+}
 
     // NAVIGATION
 
@@ -598,4 +612,82 @@ public string AuthMessage
 
         GoHome();
     }
+// AUTHENTICATION COMMANDS
+
+[RelayCommand]
+private async Task LoginAsync()
+{
+    AuthMessage = "";
+
+    if (string.IsNullOrWhiteSpace(AuthEmail) ||
+        string.IsNullOrWhiteSpace(AuthPassword))
+    {
+        AuthMessage = "Please enter your email and password.";
+        return;
+    }
+
+    bool success = await _authService.SignInAsync(
+        AuthEmail.Trim(),
+        AuthPassword
+    );
+
+    if (success)
+    {
+        AuthPassword = "";
+        IsAuthenticated = true;
+        AuthMessage = "";
+    }
+    else
+    {
+        AuthMessage = "Login failed. Check your email and password.";
+    }
 }
+
+[RelayCommand]
+private async Task RegisterAsync()
+{
+    AuthMessage = "";
+
+    if (string.IsNullOrWhiteSpace(AuthEmail) ||
+        string.IsNullOrWhiteSpace(AuthPassword))
+    {
+        AuthMessage = "Please enter your email and password.";
+        return;
+    }
+
+    bool success = await _authService.SignUpAsync(
+        AuthEmail.Trim(),
+        AuthPassword
+    );
+
+    if (success)
+    {
+        AuthPassword = "";
+        AuthMessage = "Registration submitted! Check your email for a confirmation link, then log in.";
+    }
+    else
+    {
+        AuthMessage = "Registration failed. Please check your details.";
+    }
+}
+
+[RelayCommand]
+private async Task LogoutAsync()
+{
+    try
+    {
+        await _authService.SignOutAsync();
+
+        IsAuthenticated = false;
+        AuthPassword = "";
+        AuthMessage = "You have been logged out.";
+    }
+    catch (Exception ex)
+    {
+        AuthMessage = $"Logout failed: {ex.Message}";
+    }
+}
+
+
+}
+

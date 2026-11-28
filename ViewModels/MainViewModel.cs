@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using Daymark.Models;
 using Daymark.Services;
+using System.Linq;
 
 namespace Daymark.ViewModels;
 
@@ -18,13 +19,13 @@ public enum JournalEditorMode
 
 public partial class MainViewModel : ViewModelBase
 {
-    private readonly JournalStorageService _storageService = new();
+    private readonly CloudJournalStorageService _cloudStorageService;
     private readonly ImageStorageService _imageStorageService = new();
 
     private readonly SupabaseService _supabaseService;
     private readonly AuthService _authService;
     
-    private readonly List<JournalEntry> _entries;
+    private readonly List<JournalEntry> _entries = new();
 
     public ObservableCollection<JournalEntry> JournalEntries { get; } = new();
 
@@ -36,23 +37,30 @@ public partial class MainViewModel : ViewModelBase
 
 public MainViewModel()
 {
-    // Initialize Supabase.
+    // Create our shared Supabase service.
     _supabaseService = new SupabaseService(
         SupabaseConfig.ProjectUrl,
         SupabaseConfig.PublishableKey
     );
 
-    // Share the Supabase authentication service.
+    // Authentication and cloud storage share the same client.
     _authService = _supabaseService.Auth;
 
-    // Preserve existing local journal loading.
-    _entries = _storageService.LoadEntries();
-
-    foreach (JournalEntry entry in _entries)
-    {
-        JournalEntries.Add(entry);
-    }
+    _cloudStorageService = new CloudJournalStorageService(
+        _supabaseService.Client
+    );
 }
+
+private async Task LoadCloudEntriesAsync()
+{
+    var entries = await _cloudStorageService.LoadEntriesAsync();
+
+    _entries.Clear();
+    _entries.AddRange(entries);
+
+    RefreshLibrary();
+}
+
 
     // NAVIGATION
 
@@ -470,32 +478,53 @@ public string AuthMessage
 
     // SAVE EXISTING JOURNAL
 
+    
     [RelayCommand]
-    private void SaveChanges()
+private async Task SaveChanges()
+{
+    if (!IsAuthenticated ||
+        CurrentEntry == null ||
+        EditorMode != JournalEditorMode.Editing)
     {
-        if (CurrentEntry == null ||
-            EditorMode != JournalEditorMode.Editing)
-        {
-            return;
-        }
+        return;
+    }
 
-        if (string.IsNullOrWhiteSpace(EntryTitle) &&
-            string.IsNullOrWhiteSpace(EntryContent) &&
-            _workingBlocks.Count == 0)
-        {
-            return;
-        }
+    if (string.IsNullOrWhiteSpace(EntryTitle) &&
+        string.IsNullOrWhiteSpace(EntryContent) &&
+        _workingBlocks.Count == 0)
+    {
+        return;
+    }
 
-        CurrentEntry.Title = EntryTitle;
-        CurrentEntry.Content = EntryContent;
-        CurrentEntry.Blocks = CopyWorkingBlocks();
-        CurrentEntry.UpdatedAt = DateTime.Now;
+    JournalEntry originalEntry = CurrentEntry;
 
-        _storageService.SaveEntries(_entries);
+    JournalEntry updatedEntry = new JournalEntry
+    {
+        Id = originalEntry.Id,
+        Title = EntryTitle,
+        Content = EntryContent,
+        Blocks = CopyWorkingBlocks(),
+        CreatedAt = originalEntry.CreatedAt,
+        UpdatedAt = DateTime.UtcNow
+    };
 
-        // Preserve CurrentEntry and do not replace the library item.
+    try
+    {
+        await _cloudStorageService.SaveEntryAsync(updatedEntry);
+
+        originalEntry.Title = updatedEntry.Title;
+        originalEntry.Content = updatedEntry.Content;
+        originalEntry.Blocks = updatedEntry.Blocks;
+        originalEntry.UpdatedAt = updatedEntry.UpdatedAt;
+
+        // Preserve CurrentEntry and avoid replacing the library item.
         EditorMode = JournalEditorMode.Reading;
     }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Cloud update failed: {ex.Message}");
+    }
+}
 
     // DELETE CONFIRMATION
 
@@ -517,18 +546,26 @@ public string AuthMessage
         IsConfirmingDelete = false;
     }
 
+    
     [RelayCommand]
-    private void ConfirmDelete()
+private async Task ConfirmDelete()
+{
+    if (!IsAuthenticated ||
+        CurrentEntry == null ||
+        !IsConfirmingDelete)
     {
-        if (CurrentEntry == null || !IsConfirmingDelete)
-        {
-            return;
-        }
+        return;
+    }
 
-        JournalEntry entryToDelete = CurrentEntry;
+    JournalEntry entryToDelete = CurrentEntry;
+
+    try
+    {
+        await _cloudStorageService.DeleteEntryAsync(
+            entryToDelete.Id
+        );
 
         _entries.Remove(entryToDelete);
-        _storageService.SaveEntries(_entries);
 
         IsConfirmingDelete = false;
         CurrentEntry = null;
@@ -541,18 +578,24 @@ public string AuthMessage
         IsWritingEntry = false;
         IsViewingLibrary = true;
     }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Cloud deletion failed: {ex.Message}");
+    }
+}
 
     // LIBRARY REFRESH
 
-    private void RefreshLibrary()
-    {
-        JournalEntries.Clear();
+   private void RefreshLibrary()
+{
+    JournalEntries.Clear();
 
-        foreach (JournalEntry entry in _entries)
-        {
-            JournalEntries.Add(entry);
-        }
+    foreach (JournalEntry entry in
+        _entries.OrderByDescending(entry => entry.CreatedAt))
+    {
+        JournalEntries.Add(entry);
     }
+}
 
     [RelayCommand]
     private void BackToLibrary()
@@ -581,38 +624,49 @@ public string AuthMessage
 
     // SAVE NEW JOURNAL
 
+    
     [RelayCommand]
-    private void SaveEntry()
+private async Task SaveEntry()
+{
+    if (!IsAuthenticated ||
+        EditorMode != JournalEditorMode.New)
     {
-        if (EditorMode != JournalEditorMode.New)
-        {
-            return;
-        }
+        return;
+    }
 
-        if (string.IsNullOrWhiteSpace(EntryTitle) &&
-            string.IsNullOrWhiteSpace(EntryContent) &&
-            _workingBlocks.Count == 0)
-        {
-            return;
-        }
+    if (string.IsNullOrWhiteSpace(EntryTitle) &&
+        string.IsNullOrWhiteSpace(EntryContent) &&
+        _workingBlocks.Count == 0)
+    {
+        return;
+    }
 
-        JournalEntry entry = new JournalEntry
-        {
-            Title = EntryTitle,
-            Content = EntryContent,
-            Blocks = CopyWorkingBlocks(),
-            CreatedAt = DateTime.Now,
-            UpdatedAt = DateTime.Now
-        };
+    JournalEntry entry = new JournalEntry
+    {
+        Title = EntryTitle,
+        Content = EntryContent,
+        Blocks = CopyWorkingBlocks(),
+        CreatedAt = DateTime.UtcNow,
+        UpdatedAt = DateTime.UtcNow
+    };
+
+    try
+    {
+        await _cloudStorageService.SaveEntryAsync(entry);
 
         _entries.Add(entry);
-        JournalEntries.Add(entry);
 
-        _storageService.SaveEntries(_entries);
+        RefreshLibrary();
 
         GoHome();
     }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Cloud save failed: {ex.Message}");
+    }
+}
 // AUTHENTICATION COMMANDS
+
 
 [RelayCommand]
 private async Task LoginAsync()
@@ -626,20 +680,37 @@ private async Task LoginAsync()
         return;
     }
 
-    bool success = await _authService.SignInAsync(
-        AuthEmail.Trim(),
-        AuthPassword
-    );
-
-    if (success)
+    try
     {
+        await _supabaseService.InitializeAsync();
+
+        bool success = await _authService.SignInAsync(
+            AuthEmail.Trim(),
+            AuthPassword
+        );
+
+        if (!success)
+        {
+            AuthMessage = "Login failed. Check your email and password.";
+            return;
+        }
+
         AuthPassword = "";
+
+        await LoadCloudEntriesAsync();
+
         IsAuthenticated = true;
         AuthMessage = "";
     }
-    else
+    catch (Exception ex)
     {
-        AuthMessage = "Login failed. Check your email and password.";
+        IsAuthenticated = false;
+        _entries.Clear();
+        JournalEntries.Clear();
+
+        Console.WriteLine($"Login or cloud loading failed: {ex.Message}");
+
+        AuthMessage = "Unable to sign in or load your journals.";
     }
 }
 
@@ -654,6 +725,7 @@ private async Task RegisterAsync()
         AuthMessage = "Please enter your email and password.";
         return;
     }
+    await _supabaseService.InitializeAsync();
 
     bool success = await _authService.SignUpAsync(
         AuthEmail.Trim(),
@@ -671,6 +743,7 @@ private async Task RegisterAsync()
     }
 }
 
+
 [RelayCommand]
 private async Task LogoutAsync()
 {
@@ -679,6 +752,16 @@ private async Task LogoutAsync()
         await _authService.SignOutAsync();
 
         IsAuthenticated = false;
+
+        GoHome();
+
+        _entries.Clear();
+        JournalEntries.Clear();
+
+        EntryTitle = "";
+        EntryContent = "";
+
+        AuthEmail = "";
         AuthPassword = "";
         AuthMessage = "You have been logged out.";
     }
@@ -687,7 +770,4 @@ private async Task LogoutAsync()
         AuthMessage = $"Logout failed: {ex.Message}";
     }
 }
-
-
 }
-

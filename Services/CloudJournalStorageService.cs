@@ -87,7 +87,9 @@ public class CloudJournalStorageService
                 ? block.ImagePath
                 : ""
             }).ToList(),
-            CreatedAt = entry.CreatedAt.ToUniversalTime(),
+            CreatedAt = entry.CreatedAt.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(entry.CreatedAt, DateTimeKind.Utc)
+                : entry.CreatedAt.ToUniversalTime(),
             UpdatedAt = DateTime.UtcNow
         };
 

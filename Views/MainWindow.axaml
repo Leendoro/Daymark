@@ -11,7 +11,7 @@
         d:DesignHeight="450"
         x:Class="Daymark.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/daymark.ico"
         Title="Daymark">
 
     <Design.DataContext>
@@ -67,6 +67,7 @@
         CornerRadius="8"/>
     <!-- LOGIN AND REGISTRATION SCREEN -->
 <StackPanel
+    x:Name="LoginScreen"
     IsVisible="{Binding IsLoginVisible}"
     HorizontalAlignment="Center"
     VerticalAlignment="Center"
@@ -125,6 +126,7 @@
 
         <!-- HOME SCREEN -->
         <StackPanel
+            x:Name="HomeScreen"
             IsVisible="{Binding IsHomeVisible}"
             HorizontalAlignment="Center"
             VerticalAlignment="Top"
@@ -160,7 +162,8 @@
         </StackPanel>
 
         <!-- JOURNAL EDITOR / READER -->
-        <Border IsVisible="{Binding IsWritingEntry}"
+        <Border x:Name="EditorScreen"
+                IsVisible="{Binding IsWritingEntry}"
                 Margin="24" Padding="24" MaxWidth="1000"
                 Background="#ED171827" CornerRadius="18"
                 BorderBrush="#40FFFFFF" BorderThickness="1">
@@ -344,63 +347,114 @@
 
         </Border>
 
-        <!-- JOURNAL LIBRARY -->
-        <Border IsVisible="{Binding IsViewingLibrary}"
-                Margin="24" Padding="24" MaxWidth="1000"
-                Background="#ED171827" CornerRadius="18"
-                BorderBrush="#40FFFFFF" BorderThickness="1">
-        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="15">
 
-            <TextBlock
-                Text="My Library"
-                FontSize="30"
-                FontWeight="Bold" />
+<!-- JOURNAL LIBRARY -->
+<Border x:Name="LibraryScreen"
+        IsVisible="{Binding IsViewingLibrary}"
+        Margin="24"
+        Padding="24"
+        MaxWidth="1000"
+        Background="#ED171827"
+        CornerRadius="18"
+        BorderBrush="#40FFFFFF"
+        BorderThickness="1">
 
-            <TextBlock
-                Grid.Row="1"
-                Text="Your saved journal entries:"
-                FontSize="16" />
+    <Grid RowDefinitions="Auto,Auto,*,Auto"
+          RowSpacing="15">
 
-            <ListBox
-                ItemsSource="{Binding JournalEntries}"
-                SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
-                Grid.Row="2"
-                Background="#66383246"
-                Foreground="#FFF5EC">
+        <TextBlock
+            Text="My Library"
+            FontSize="30"
+            FontWeight="Bold" />
 
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="models:JournalEntry">
+        <TextBlock
+            Grid.Row="1"
+            Text="Your saved journal entries"
+            FontSize="16"
+            Foreground="#C8BFD4" />
 
-                        <StackPanel
-                            Margin="10"
-                            Spacing="5">
+        <ListBox
+            Grid.Row="2"
+            ItemsSource="{Binding JournalEntries}"
+            SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
+            Background="Transparent"
+            Foreground="#FFF5EC"
+            BorderThickness="0">
+
+            <ListBox.Styles>
+
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Margin" Value="0,0,8,10"/>
+                    <Setter Property="HorizontalContentAlignment"
+                            Value="Stretch"/>
+                    <Setter Property="CornerRadius" Value="12"/>
+                </Style>
+
+                <Style Selector="ListBoxItem:pointerover Border.entryCard">
+                    <Setter Property="Background" Value="#EE51415F"/>
+                    <Setter Property="BorderBrush" Value="#AA9C83B0"/>
+                </Style>
+
+                <Style Selector="ListBoxItem:selected Border.entryCard">
+                    <Setter Property="Background" Value="#EE51415F"/>
+                </Style>
+
+            </ListBox.Styles>
+
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:JournalEntry">
+
+                    <Border
+                        Classes="entryCard"
+                        Background="#D9353044"
+                        BorderBrush="#6651485E"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="18,14">
+
+                        <Grid ColumnDefinitions="*,Auto"
+                              ColumnSpacing="15">
+
+                            <StackPanel Spacing="6">
+
+                                <TextBlock
+                                    Text="{Binding Title}"
+                                    FontSize="20"
+                                    FontWeight="Bold"
+                                    TextWrapping="Wrap"/>
+
+                                <TextBlock
+                                    Text="{Binding CreatedAtDisplay}"
+                                    FontSize="13"
+                                    Foreground="#C8BFD4"/>
+
+                            </StackPanel>
 
                             <TextBlock
-                                Text="{Binding Title}"
-                                FontSize="20"
-                                FontWeight="Bold" />
+                                Grid.Column="1"
+                                Text="›"
+                                FontSize="28"
+                                Foreground="#C8BFD4"
+                                VerticalAlignment="Center"/>
 
-                            <TextBlock
-                                Text="{Binding CreatedAt}"
-                                FontSize="12"
-                                Opacity="0.7" />
+                        </Grid>
 
-                        </StackPanel>
+                    </Border>
 
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
 
-            </ListBox>
+        </ListBox>
 
-            <Button
-                Grid.Row="3"
-                Content="Back to Home"
-                Command="{Binding GoHomeCommand}"
-                HorizontalAlignment="Left" />
-
-        </Grid>
-        </Border>
+        <Button
+            Grid.Row="3"
+            Content="Back to Home"
+            Command="{Binding GoHomeCommand}"
+            HorizontalAlignment="Left"/>
 
     </Grid>
+</Border>
 
+    </Grid>
 </Window>

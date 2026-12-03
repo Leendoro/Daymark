@@ -48,7 +48,17 @@ public class CloudJournalStorageService
                 Id = entry.Id,
                 Title = entry.Title,
                 Content = entry.Content,
-                Blocks = entry.Blocks,
+                Blocks = entry.Blocks.Select(block => new JournalBlock
+{
+    Id = block.Id,
+    Type = block.Type,
+    Text = block.Text,
+    CloudImagePath = block.CloudImagePath,
+
+    ImagePath = string.IsNullOrWhiteSpace(block.CloudImagePath)
+        ? block.ImagePath
+        : ""
+}).ToList(),
                 CreatedAt = entry.CreatedAt,
                 UpdatedAt = entry.UpdatedAt
             })
@@ -66,7 +76,17 @@ public class CloudJournalStorageService
             UserId = userId,
             Title = entry.Title,
             Content = entry.Content,
-            Blocks = entry.Blocks,
+            Blocks = entry.Blocks.Select(block => new JournalBlock
+            {
+                Id = block.Id,
+                Type = block.Type,
+                Text = block.Text,
+                CloudImagePath = block.CloudImagePath,
+
+                ImagePath = string.IsNullOrWhiteSpace(block.CloudImagePath)
+                ? block.ImagePath
+                : ""
+            }).ToList(),
             CreatedAt = entry.CreatedAt.ToUniversalTime(),
             UpdatedAt = DateTime.UtcNow
         };

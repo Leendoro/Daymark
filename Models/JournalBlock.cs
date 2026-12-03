@@ -1,4 +1,3 @@
-
 using System;
 
 namespace Daymark.Models;
@@ -20,7 +19,9 @@ public class JournalBlock
     // Used for text blocks.
     public string Text { get; set; } = "";
 
-    // Used for image blocks.
-    // This will eventually store a managed image reference.
+    // Local image path used for displaying previews.
     public string ImagePath { get; set; } = "";
+
+    // Private image reference in Supabase Storage.
+    public string CloudImagePath { get; set; } = "";
 }

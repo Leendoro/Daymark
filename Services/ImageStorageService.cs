@@ -1,4 +1,3 @@
-
 using System;
 using System.IO;
 
@@ -7,6 +6,8 @@ namespace Daymark.Services;
 public class ImageStorageService
 {
     private readonly string _imageFolder;
+
+    public const long MaxImageSize = 10 * 1024 * 1024;
 
     public ImageStorageService()
     {
@@ -31,15 +32,26 @@ public class ImageStorageService
                 sourcePath);
         }
 
-        string extension = Path.GetExtension(sourcePath).ToLowerInvariant();
+        string extension =
+            Path.GetExtension(sourcePath).ToLowerInvariant();
 
         if (extension != ".png" &&
             extension != ".jpg" &&
             extension != ".jpeg" &&
-            extension != ".gif")
+            extension != ".gif" &&
+            extension != ".webp")
         {
             throw new InvalidOperationException(
-                "Only PNG, JPG, JPEG, and GIF images are supported.");
+                "Only PNG, JPG, JPEG, GIF, and WebP images are supported.");
+        }
+
+        // Check the file size before importing.
+        FileInfo fileInfo = new FileInfo(sourcePath);
+
+        if (fileInfo.Length > MaxImageSize)
+        {
+            throw new InvalidOperationException(
+                "Images must be 10 MB or smaller.");
         }
 
         string uniqueFileName =
@@ -55,4 +67,3 @@ public class ImageStorageService
         return destinationPath;
     }
 }
-

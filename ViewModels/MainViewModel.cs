@@ -21,6 +21,7 @@ public partial class MainViewModel : ViewModelBase
 {
     private readonly CloudJournalStorageService _cloudStorageService;
     private readonly ImageStorageService _imageStorageService = new();
+    private readonly CloudImageStorageService _cloudImageStorageService;
 
     private readonly SupabaseService _supabaseService;
     private readonly AuthService _authService;
@@ -49,11 +50,48 @@ public MainViewModel()
     _cloudStorageService = new CloudJournalStorageService(
         _supabaseService.Client
     );
+    _cloudImageStorageService = new CloudImageStorageService(
+    _supabaseService.Client
+);
 }
 
 private async Task LoadCloudEntriesAsync()
 {
     var entries = await _cloudStorageService.LoadEntriesAsync();
+
+    foreach (JournalEntry entry in entries)
+    {
+        if (entry.Blocks == null)
+        {
+            continue;
+        }
+
+        foreach (JournalBlock block in entry.Blocks)
+        {
+            if (block.Type != JournalBlockType.Image ||
+                string.IsNullOrWhiteSpace(block.CloudImagePath))
+            {
+                continue;
+            }
+
+            // Never fall back to an old local path for a cloud image.
+            block.ImagePath = "";
+
+            try
+            {
+                block.ImagePath =
+                    await _cloudImageStorageService.DownloadImageAsync(
+                        block.CloudImagePath
+                    );
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(
+                    $"Cloud image download failed: {ex.Message}"
+                );
+            }
+        }
+    }
 
     _entries.Clear();
     _entries.AddRange(entries);
@@ -287,15 +325,16 @@ public string AuthMessage
     }
 
     private static JournalBlock CopyBlock(JournalBlock block)
+{
+    return new JournalBlock
     {
-        return new JournalBlock
-        {
-            Id = block.Id,
-            Type = block.Type,
-            Text = block.Text,
-            ImagePath = block.ImagePath
-        };
-    }
+        Id = block.Id,
+        Type = block.Type,
+        Text = block.Text,
+        ImagePath = block.ImagePath,
+        CloudImagePath = block.CloudImagePath
+    };
+}
 
     // Load both text and images in their original saved order.
     private void LoadWorkingBlocks(JournalEntry entry)
@@ -384,6 +423,26 @@ public string AuthMessage
 
         return result;
     }
+
+private async Task PrepareImagesForCloudAsync(JournalEntry entry)
+{
+    foreach (JournalBlock block in entry.Blocks)
+    {
+        if (block.Type != JournalBlockType.Image)
+        {
+            continue;
+        }
+
+        // Upload images that aren't already stored in the cloud.
+        if (string.IsNullOrWhiteSpace(block.CloudImagePath))
+        {
+            block.CloudImagePath =
+                await _cloudImageStorageService.UploadImageAsync(
+                    block.ImagePath
+                );
+        }
+    }
+}
 
     // CREATE A NEW JOURNAL
 
@@ -510,6 +569,8 @@ private async Task SaveChanges()
 
     try
     {
+        await PrepareImagesForCloudAsync(updatedEntry);
+
         await _cloudStorageService.SaveEntryAsync(updatedEntry);
 
         originalEntry.Title = updatedEntry.Title;
@@ -652,6 +713,8 @@ private async Task SaveEntry()
 
     try
     {
+        await PrepareImagesForCloudAsync(entry);
+
         await _cloudStorageService.SaveEntryAsync(entry);
 
         _entries.Add(entry);

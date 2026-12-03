@@ -36,7 +36,8 @@ public partial class MainWindow : Window
                             "*.png",
                             "*.jpg",
                             "*.jpeg",
-                            "*.gif"
+                            "*.gif",
+                            "*.webp"
                         }
                     }
                 }
@@ -65,7 +66,14 @@ if (string.IsNullOrEmpty(imagePath))
 // Send the selected image to the journal editor.
 if (DataContext is MainViewModel viewModel)
 {
+    try
+{
     viewModel.AddImageFromPath(imagePath);
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Image import failed: {ex.Message}");
+}
 }
     }
 }

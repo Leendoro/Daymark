@@ -18,6 +18,37 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
+    <Window.Styles>
+        <Style Selector="Button">
+            <Setter Property="Background" Value="#D9252238"/>
+            <Setter Property="Foreground" Value="#FFF5EC"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="BorderBrush" Value="#40FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#EE51415F"/>
+            <Setter Property="Foreground" Value="#FFF5EC"/>
+        </Style>
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="#FFF5EC"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#E6171827"/>
+            <Setter Property="Foreground" Value="#FFF5EC"/>
+            <Setter Property="BorderBrush" Value="#668F819F"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+        <Style Selector="TextBlock.wordmark">
+            <Setter Property="FontFamily" Value="Georgia"/>
+            <Setter Property="FontSize" Value="48"/>
+            <Setter Property="LetterSpacing" Value="5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+    </Window.Styles>
+
     <Grid>
 
     <!-- Animated landscape background -->
@@ -40,12 +71,11 @@
     HorizontalAlignment="Center"
     VerticalAlignment="Center"
     Width="350"
-    Spacing="15">
+    Spacing="12">
 
     <TextBlock
         Text="DAYMARK"
-        FontSize="36"
-        FontWeight="Bold"
+                Classes="wordmark"
         HorizontalAlignment="Center" />
 
     <TextBlock
@@ -97,13 +127,13 @@
         <StackPanel
             IsVisible="{Binding IsHomeVisible}"
             HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Spacing="15">
+            VerticalAlignment="Top"
+            Margin="0,45,0,0"
+            Spacing="12">
 
             <TextBlock
                 Text="DAYMARK"
-                FontSize="36"
-                FontWeight="Bold"
+                Classes="wordmark"
                 HorizontalAlignment="Center" />
 
             <TextBlock
@@ -113,20 +143,28 @@
 
             <Button
                 Content="New Entry"
+                Width="220"
+                MinHeight="44"
+                HorizontalContentAlignment="Center"
                 Command="{Binding NewEntryCommand}"
                 HorizontalAlignment="Center" />
 
             <Button
                 Content="My Library"
+                Width="220"
+                MinHeight="44"
+                HorizontalContentAlignment="Center"
                 Command="{Binding OpenLibraryCommand}"
                 HorizontalAlignment="Center" />
 
         </StackPanel>
 
         <!-- JOURNAL EDITOR / READER -->
+        <Border IsVisible="{Binding IsWritingEntry}"
+                Margin="24" Padding="24" MaxWidth="1000"
+                Background="#ED171827" CornerRadius="18"
+                BorderBrush="#40FFFFFF" BorderThickness="1">
         <Grid
-            IsVisible="{Binding IsWritingEntry}"
-            Margin="50"
             RowDefinitions="Auto,*,Auto,Auto"
             RowSpacing="12">
 
@@ -304,11 +342,14 @@
 
         </Grid>
 
+        </Border>
+
         <!-- JOURNAL LIBRARY -->
-        <StackPanel
-            IsVisible="{Binding IsViewingLibrary}"
-            Margin="50"
-            Spacing="15">
+        <Border IsVisible="{Binding IsViewingLibrary}"
+                Margin="24" Padding="24" MaxWidth="1000"
+                Background="#ED171827" CornerRadius="18"
+                BorderBrush="#40FFFFFF" BorderThickness="1">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="15">
 
             <TextBlock
                 Text="My Library"
@@ -316,13 +357,16 @@
                 FontWeight="Bold" />
 
             <TextBlock
+                Grid.Row="1"
                 Text="Your saved journal entries:"
                 FontSize="16" />
 
             <ListBox
                 ItemsSource="{Binding JournalEntries}"
                 SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
-                Height="350">
+                Grid.Row="2"
+                Background="#66383246"
+                Foreground="#FFF5EC">
 
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="models:JournalEntry">
@@ -349,11 +393,13 @@
             </ListBox>
 
             <Button
+                Grid.Row="3"
                 Content="Back to Home"
                 Command="{Binding GoHomeCommand}"
                 HorizontalAlignment="Left" />
 
-        </StackPanel>
+        </Grid>
+        </Border>
 
     </Grid>
 

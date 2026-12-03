@@ -1,0 +1,157 @@
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Daymark.Views.LandscapeView"
+             IsHitTestVisible="False"
+             ClipToBounds="True">
+
+    <Viewbox Stretch="UniformToFill">
+        <Canvas Width="1600" Height="900">
+
+            <!-- Nighttime sky -->
+            <Rectangle Width="1600" Height="900">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0%,0%"
+                                         EndPoint="0%,100%">
+                        <GradientStop Color="#080D24" Offset="0"/>
+                        <GradientStop Color="#202C50" Offset="0.5"/>
+                        <GradientStop Color="#555477" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
+            <!-- Sunrise sky (hidden initially) -->
+            <Rectangle x:Name="SunriseSky"
+                       Width="1600"
+                       Height="900"
+                       Opacity="0">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0%,0%"
+                                         EndPoint="0%,100%">
+                        <GradientStop Color="#654B91" Offset="0"/>
+                        <GradientStop Color="#E77C9D" Offset="0.4"/>
+                        <GradientStop Color="#FFAC76" Offset="0.7"/>
+                        <GradientStop Color="#FFE1A3" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
+            <!-- Stars -->
+            <Canvas x:Name="Stars" Width="1600" Height="900">
+
+                <Ellipse Width="4" Height="4" Fill="#E7ECFF"
+                         Canvas.Left="120" Canvas.Top="95"/>
+
+                <Ellipse Width="3" Height="3" Fill="White"
+                         Canvas.Left="280" Canvas.Top="170"/>
+
+                <Ellipse Width="5" Height="5" Fill="#D8E3FF"
+                         Canvas.Left="440" Canvas.Top="65"/>
+
+                <Ellipse Width="3" Height="3" Fill="White"
+                         Canvas.Left="610" Canvas.Top="210"/>
+
+                <Ellipse Width="4" Height="4" Fill="White"
+                         Canvas.Left="790" Canvas.Top="110"/>
+
+                <Ellipse Width="3" Height="3" Fill="#D8E3FF"
+                         Canvas.Left="950" Canvas.Top="55"/>
+
+                <Ellipse Width="5" Height="5" Fill="White"
+                         Canvas.Left="1120" Canvas.Top="155"/>
+
+                <Ellipse Width="3" Height="3" Fill="White"
+                         Canvas.Left="1320" Canvas.Top="85"/>
+
+                <Ellipse Width="4" Height="4" Fill="#D8E3FF"
+                         Canvas.Left="1480" Canvas.Top="240"/>
+
+                <Ellipse Width="3" Height="3" Fill="White"
+                         Canvas.Left="190" Canvas.Top="320"/>
+
+                <Ellipse Width="4" Height="4" Fill="White"
+                         Canvas.Left="520" Canvas.Top="290"/>
+
+                <Ellipse Width="3" Height="3" Fill="White"
+                         Canvas.Left="1260" Canvas.Top="310"/>
+
+            </Canvas>
+
+            <!-- Sun, initially hidden -->
+            <Ellipse x:Name="Sun"
+                     Width="240"
+                     Height="240"
+                     Fill="#FFE5AA"
+                     Canvas.Left="680"
+                     Canvas.Top="680"
+                     Opacity="0"/>
+
+            <!-- Distant mountain range -->
+            <Path x:Name="DistantMountains"
+                  Fill="#414B70"
+                  Data="M 0,530
+                        L 160,390 280,460 420,300
+                        570,480 700,410 850,540
+                        1030,330 1190,460 1380,290
+                        1600,490 1600,900 0,900 Z"/>
+
+            <!-- Middle mountain range -->
+            <Path x:Name="MiddleMountains"
+                  Fill="#283654"
+                  Data="M 0,650
+                        L 180,480 340,620 510,440
+                        690,620 880,500 1050,650
+                        1240,470 1410,610 1600,510
+                        1600,900 0,900 Z"/>
+
+            <!-- Foreground hills -->
+            <Path x:Name="ForegroundHills"
+                  Fill="#152238"
+                  Data="M 0,720
+                        Q 220,600 460,750
+                        Q 700,850 940,720
+                        Q 1250,590 1600,740
+                        L 1600,900 0,900 Z"/>
+
+            <!-- Left pine trees -->
+            <Path Fill="#090F20"
+                  Data="M 100,490
+                        L 55,610 80,610
+                        30,710 65,710
+                        5,810 90,810
+                        90,900 110,900
+                        110,810 195,810
+                        135,710 170,710
+                        120,610 145,610 Z"/>
+
+            <Path Fill="#0C1527"
+                  Data="M 260,610
+                        L 220,710 240,710
+                        195,800 250,800
+                        250,900 270,900
+                        270,800 325,800
+                        280,710 300,710 Z"/>
+
+            <!-- Right pine trees -->
+            <Path Fill="#090F20"
+                  Data="M 1490,470
+                        L 1440,600 1465,600
+                        1405,710 1440,710
+                        1375,830 1480,830
+                        1480,900 1500,900
+                        1500,830 1600,830
+                        1540,710 1575,710
+                        1515,600 1540,600 Z"/>
+
+            <Path Fill="#0C1527"
+                  Data="M 1320,600
+                        L 1280,700 1300,700
+                        1250,810 1310,810
+                        1310,900 1330,900
+                        1330,810 1390,810
+                        1340,700 1360,700 Z"/>
+
+        </Canvas>
+    </Viewbox>
+
+</UserControl>

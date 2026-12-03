@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Daymark.ViewModels;
+using System.ComponentModel;
 
 
 namespace Daymark.Views;
@@ -13,9 +14,50 @@ namespace Daymark.Views;
 public partial class MainWindow : Window
 {
     public MainWindow()
+{
+    InitializeComponent();
+
+    DataContextChanged += (_, _) =>
     {
-        InitializeComponent();
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+    };
+}
+private async void OnViewModelPropertyChanged(
+    object? sender,
+    PropertyChangedEventArgs e)
+{
+    if (e.PropertyName != nameof(MainViewModel.IsAuthenticated))
+    {
+        return;
     }
+
+    if (sender is not MainViewModel viewModel)
+    {
+        return;
+    }
+
+    var landscape = this.FindControl<LandscapeView>(
+        "LandscapeBackground"
+    );
+
+    if (landscape == null)
+    {
+        return;
+    }
+
+    if (viewModel.IsAuthenticated)
+    {
+        await landscape.SunriseAsync();
+    }
+    else
+    {
+        await landscape.NightfallAsync();
+    }
+}
 
     // Opens the file picker when Add Image is clicked.
     private async void AddImage_Click(
